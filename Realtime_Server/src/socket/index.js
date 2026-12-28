@@ -328,6 +328,74 @@ function registerSocketHandlers(io) {
       console.log(`[socket] challenge declined: by=${toUserId} to=${fromUserId}`);
     });
 
+    // ── request-rematch ──────────────────────────────────────────────────────
+    // Invites the opponent of a finished duel to play again. Uses the same invite
+    // as send-challenge, so accept-challenge / decline-challenge handle the reply.
+    // Payload: { roomId, userId? }
+    socket.on('request-rematch', async (payload) => {
+      const { roomId, userId: claimedUid } = payload || {};
+      const { mismatch, uid: userId } = resolveActorUid(socket, claimedUid);
+      if (mismatch) {
+        socket.emit('rematch-error', { roomId: roomId || null, message: 'Unauthorized: userId mismatch' });
+        return;
+      }
+      // The room ID goes into the backend URL, so only accept Firestore-style IDs
+      if (!userId || typeof roomId !== 'string' || !/^[\w-]{1,128}$/.test(roomId)) {
+        socket.emit('rematch-error', { roomId: null, message: 'request-rematch requires a valid roomId' });
+        return;
+      }
+
+      const lockKey = `rematch:${roomId}`;
+      let locked = false;
+      try {
+        // One pending rematch per duel, even if both players ask at the same time
+        locked = Boolean(await redisClient.set(lockKey, userId, 'EX', CHALLENGE_TTL_SECONDS, 'NX'));
+        if (!locked) {
+          socket.emit('rematch-error', { roomId, message: 'A rematch was already requested for this duel.' });
+          return;
+        }
+
+        const rematch = await internalPost(`/internal/rooms/${roomId}/rematch`, { userId });
+        if (!rematch.allowed) {
+          await redisClient.del(lockKey);
+          socket.emit('rematch-error', { roomId, message: rematch.reason });
+          return;
+        }
+
+        const { opponentId } = rematch;
+        const challengeId = crypto.randomUUID();
+        const invitePayload = {
+          challengeId,
+          fromUserId: userId,
+          fromDisplayName: rematch.displayName || 'Your opponent',
+          fromPhotoURL: rematch.photoURL || null,
+          toUserId: opponentId,
+          createdAt: Date.now(),
+          isRematch: true,
+          previousRoomId: roomId,
+        };
+
+        await redisClient.set(`pending_challenge:${challengeId}`, JSON.stringify(invitePayload), 'EX', CHALLENGE_TTL_SECONDS);
+        await redisClient.sadd(`pending_challenges_for:${opponentId}`, challengeId);
+        await redisClient.expire(`pending_challenges_for:${opponentId}`, CHALLENGE_TTL_SECONDS);
+
+        const targetSocketId = await redisClient.hget(ONLINE_USERS_KEY, opponentId).catch(() => null);
+
+        io.to(opponentId).emit('challenge-received', invitePayload);
+        socket.emit('rematch-requested', {
+          roomId,
+          challengeId,
+          toUserId: opponentId,
+          delivered: Boolean(targetSocketId),
+        });
+        console.log(`[socket] rematch requested: id=${challengeId} room=${roomId} from=${userId} to=${opponentId}`);
+      } catch (err) {
+        console.error('[socket] request-rematch error:', err.message);
+        if (locked) await redisClient.del(lockKey).catch(() => {});
+        socket.emit('rematch-error', { roomId, message: 'Failed to request rematch' });
+      }
+    });
+
     // ── submit-code ──────────────────────────────────────────────────────────
     // Submits player's code to the BullMQ "submissions" queue for Compiler Server processing.
     // Payload: { jobId, userId, roomId, problemId, code, language, matchType, submitCount }

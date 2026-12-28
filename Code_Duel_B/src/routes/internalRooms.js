@@ -327,4 +327,54 @@ router.post('/:roomId/disconnect-timeout', internalAuth, async (req, res) => {
   }
 });
 
+/**
+ * POST /internal/rooms/:roomId/rematch
+ *
+ * Called by Realtime Server when a player asks for a rematch. Confirms the duel
+ * is over and the requester played in it, then returns who to invite.
+ * Does not create a room: that happens once the opponent accepts.
+ * Body: { userId }
+ */
+router.post('/:roomId/rematch', internalAuth, async (req, res) => {
+  const { roomId } = req.params;
+  const { userId } = req.body;
+
+  if (!roomId || !userId) {
+    return res.status(400).json({ error: 'roomId and userId are required' });
+  }
+
+  try {
+    const roomSnap = await db.collection('rooms').doc(roomId).get();
+    if (!roomSnap.exists) {
+      return res.status(200).json({ allowed: false, reason: 'Room not found' });
+    }
+
+    const { status, participants = {} } = roomSnap.data();
+    if (!participants[userId]) {
+      return res.status(200).json({ allowed: false, reason: 'You did not play in this duel' });
+    }
+    if (status !== 'completed') {
+      return res.status(200).json({ allowed: false, reason: 'This duel is not finished yet' });
+    }
+
+    const opponentId = Object.keys(participants).find((id) => id !== userId);
+    if (!opponentId) {
+      return res.status(200).json({ allowed: false, reason: 'No opponent to rematch' });
+    }
+
+    const userSnap = await db.collection('users').doc(userId).get();
+    const user = userSnap.exists ? userSnap.data() : {};
+
+    return res.status(200).json({
+      allowed: true,
+      opponentId,
+      displayName: user.displayName || user.username || null,
+      photoURL: user.photoURL || null,
+    });
+  } catch (err) {
+    console.error(`[rematch] Error for roomId=${roomId}:`, err.message);
+    return res.status(500).json({ error: err.message });
+  }
+});
+
 module.exports = router;

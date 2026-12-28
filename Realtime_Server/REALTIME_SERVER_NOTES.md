@@ -76,6 +76,7 @@ A microservice built with **Node.js, Express, Socket.IO, Redis (ioredis), and Bu
   * **`join-queue`**: Adds player to Redis Sorted Set via `joinQueue(userId, rating)` and kicks off the matchmaking loop with `checkAndStart(io)`.
   * **`leave-queue`**: Removes player from the queue via `leaveQueue(userId)`.
   * **`send-challenge` / `decline-challenge`**: Routes 1v1 direct friend battle invitations using `io.to(toUserId).emit(...)`.
+  * **`request-rematch`**: After a finished duel, invites the same opponent again through the challenge flow. Payload `{ roomId }`; replies with `rematch-requested` or `rematch-error`.
   * **`disconnect`**:
     * Auto-removes player from the matchmaking queue.
     * Cleans up `online_users` in Redis with a **race-condition check** (`if currentSocketId === socket.id`).
