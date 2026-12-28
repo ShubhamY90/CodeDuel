@@ -7,7 +7,7 @@ const { executeSandboxed } = require('./sandbox');
  *
  * @param {string} command
  * @param {Array<string>} args
- * @param {string} language - 'c' | 'cpp' | 'java' | 'python'
+ * @param {string} language - 'c' | 'cpp' | 'java' | 'python' | 'rust'
  * @param {string} input
  * @param {number} [timeLimit=2000]
  * @param {string|null} [containerName=null]
@@ -26,6 +26,8 @@ function runCode(command, args, language, input, timeLimit = 2000, containerName
     pathsToPrepend.push(path.dirname(process.env.JAVA_PATH));
   } else if (language === 'python' && process.env.PYTHON_PATH && process.env.PYTHON_PATH.includes(path.sep)) {
     pathsToPrepend.push(path.dirname(process.env.PYTHON_PATH));
+  } else if (language === 'rust' && process.env.RUSTC_PATH && process.env.RUSTC_PATH.includes(path.sep)) {
+    pathsToPrepend.push(path.dirname(process.env.RUSTC_PATH));
   }
 
   if (pathsToPrepend.length > 0) {

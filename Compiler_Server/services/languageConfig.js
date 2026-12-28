@@ -8,6 +8,7 @@ const compileC      = require('./compileC');
 const compileCpp    = require('./compileCpp');
 const compileJava   = require('./compileJava');
 const compilePython = require('./compilePython');
+const compileRust   = require('./compileRust');
 
 const LANGUAGES = {
   c: {
@@ -34,6 +35,12 @@ const LANGUAGES = {
     // Inside python:3.11-slim container executable is `python3`
     command: (result) => (result.containerName ? 'python3' : (process.env.PYTHON_PATH || 'python')),
     args: (result) => [result.scriptPath],
+  },
+
+  rust: {
+    compile: compileRust,
+    command: (result) => result.exePath,
+    args: () => [],
   },
 };
 

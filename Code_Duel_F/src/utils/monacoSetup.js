@@ -99,6 +99,29 @@ export function parseCompileErrorMarkers(compileErrorText, language) {
         endColumn: 120,
         message: detail ? detail.trim() : 'Python syntax error',
       });
+      continue;
+    }
+
+    // Rust rustc:
+    // error[E0425]: cannot find value `x` in this scope
+    //  --> main.rs:4:5
+    const rustLocMatch = line.match(/^\s*-->\s*.*?\.rs:(\d+):(\d+)/);
+    if (rustLocMatch && language === 'rust') {
+      const lineNum = Math.max(1, Number(rustLocMatch[1]));
+      const colNum = Math.max(1, Number(rustLocMatch[2]));
+      const prevHeader = lines
+        .slice(Math.max(0, i - 2), i)
+        .reverse()
+        .find((l) => /^(error(?:\[[^\]]+\])?|warning):/i.test(l.trim()));
+      const isWarning = prevHeader && /^warning:/i.test(prevHeader.trim());
+      markers.push({
+        severity: isWarning ? monaco.MarkerSeverity.Warning : monaco.MarkerSeverity.Error,
+        startLineNumber: lineNum,
+        startColumn: colNum,
+        endLineNumber: lineNum,
+        endColumn: colNum + 12,
+        message: prevHeader ? prevHeader.trim() : 'Rust compile error',
+      });
     }
   }
 

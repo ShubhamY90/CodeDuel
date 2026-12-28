@@ -649,7 +649,7 @@ export default function PracticePage() {
                   ))}
                 </optgroup>
                 <optgroup label="Systems">
-                  {LANGUAGES.filter(l => ['c','cpp','java'].includes(l.id)).map(l => (
+                  {LANGUAGES.filter(l => ['c','cpp','java','rust'].includes(l.id)).map(l => (
                     <option key={l.id} value={l.id}>{l.label}</option>
                   ))}
                 </optgroup>

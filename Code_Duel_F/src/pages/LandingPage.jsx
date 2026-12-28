@@ -34,7 +34,7 @@ const MOCK_LIVE_MATCHES = [
 
 const FAQS = [
   { q: 'How do I start a 1v1 coding duel?',                  a: 'You can challenge a friend by creating a private room and sharing the room code, or join the public queue in the Arena Dashboard to get matched with an opponent of similar skill.' },
-  { q: 'Which programming languages are supported?',         a: 'Currently Python, C++, and JavaScript (Node.js). We compile and run your code against automated test suites in isolated sandbox containers with real-time feedback.' },
+  { q: 'Which programming languages are supported?',         a: 'Currently Python, C, C++, Java, and Rust. We compile and run your code against automated test suites in isolated sandbox containers with real-time feedback.' },
   { q: 'Are my ratings affected by private duels?',          a: 'No. Only public arena matches affect your ELO rating. Private duels are friendly matches for practice and custom challenges.' },
   { q: 'How do I add friends on CodeDuel?',                  a: 'Navigate to the Friends page, and enter your friend\'s email address to send a request.' },
 ];

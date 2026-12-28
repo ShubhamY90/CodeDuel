@@ -13,7 +13,7 @@ const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:4000';
 
 const LANG_MONACO = {
   python: 'python', py: 'python',
-  cpp: 'cpp', c: 'c', java: 'java',
+  cpp: 'cpp', c: 'c', java: 'java', rust: 'rust', rs: 'rust',
   javascript: 'javascript', js: 'javascript',
 };
 

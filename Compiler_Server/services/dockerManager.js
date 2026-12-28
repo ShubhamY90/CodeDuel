@@ -32,6 +32,7 @@ const CONTAINER_IMAGES = {
   c:      process.env.DOCKER_C_IMAGE      || 'gcc:13',
   python: process.env.DOCKER_PYTHON_IMAGE || 'python:3.11-slim',
   java:   process.env.DOCKER_JAVA_IMAGE   || 'eclipse-temurin:21-jdk-jammy',
+  rust:   process.env.DOCKER_RUST_IMAGE   || 'rust:slim',
 };
 
 let cachedDockerAvailable = null;
@@ -146,7 +147,7 @@ async function createSubmissionContainer({ language, submissionId, submissionDir
   }
 
   const containerName = `codeduel-sub-${submissionId}`;
-  const memLimit = process.env.DOCKER_MEM_LIMIT || (langKey === 'java' ? '512m' : '256m');
+  const memLimit = process.env.DOCKER_MEM_LIMIT || (langKey === 'java' || langKey === 'rust' ? '512m' : '256m');
   const cpuLimit = process.env.DOCKER_CPU_LIMIT || '1.0';
   const pidsLimit = process.env.DOCKER_PIDS_LIMIT || '32';
   const maxLifetimeSec = String(Number(process.env.DOCKER_SUBMISSION_TTL_SEC) || 60);

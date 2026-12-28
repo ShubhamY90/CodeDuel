@@ -67,3 +67,18 @@ services:
     volumes:
       - ./temp:/temp:rw
     entrypoint: ["tail", "-f", "/dev/null"]
+
+  codeduel-sandbox-rust:
+    image: ${DOCKER_RUST_IMAGE:-rust:slim}
+    container_name: codeduel-sandbox-rust
+    restart: always
+    network_mode: "none"
+    deploy:
+      resources:
+        limits:
+          cpus: "${DOCKER_CPU_LIMIT:-1.5}"
+          memory: "${DOCKER_MEM_LIMIT:-512M}"
+          pids: ${DOCKER_PIDS_LIMIT:-64}
+    volumes:
+      - ./temp:/temp:rw
+    entrypoint: ["tail", "-f", "/dev/null"]
